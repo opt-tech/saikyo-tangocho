@@ -15,23 +15,41 @@
     return a;
   }
 
-  // まちがいの選択肢を3つ選ぶ。まず同じ単語帳から選び、
-  // 足りないとき（自分の単語帳に数語しかないときなど）はほかの単語帳の意味も使う。
+  // 意味（日本語）の終わり方から品詞を見分ける。
+  // 単語のデータに品詞の項目はなく、利用者が足した単語にも無いので、意味の文字から推測する。
+  // 「公開する（デプロイする）」「試験する、テスト」のように補足や言いかえが付くことがあるので、
+  // かっこの中を消し、「、」の前の最初の意味だけで判断する。
+  function guessPartOfSpeech(meaning) {
+    var m = String(meaning || "").replace(/[（(][^）)]*[）)]/g, "").split(/[、,，]/)[0].trim();
+    // 「責任がある」「新しい」「便利な」は形容詞あつかい。「〜ある」は動詞の判定より先に見る
+    if (/(ある|い|な|的)$/.test(m)) return "adjective";
+    // 「応募する」「直す」「昇進させる」のように、ひらがなのウ段で終わるものは動詞
+    if (/[うくぐすずつぬぶむる]$/.test(m)) return "verb";
+    return "noun";
+  }
+
+  // まちがいの選択肢を3つ選ぶ。品詞がばらばらだと、品詞だけで正解がわかってしまうので、
+  // まず正解と同じ品詞の意味を、同じ単語帳 → ほかの単語帳の順に選ぶ。
+  // それでも足りないとき（自分の単語帳に数語しかないときなど）は、品詞を問わずに選ぶ。
   function pickWrongChoices(word, deck) {
     var picked = [];
-    function addFrom(words) {
+    var pos = guessPartOfSpeech(word.meaning);
+    var otherWords = [];
+    VocabApp.decks.list().forEach(function (d) {
+      if (d.id !== deck.id) otherWords = otherWords.concat(d.words);
+    });
+    function addFrom(words, samePosOnly) {
       shuffle(words).forEach(function (w) {
         if (picked.length >= 3) return;
         if (w.meaning === word.meaning || picked.indexOf(w.meaning) !== -1) return;
+        if (samePosOnly && guessPartOfSpeech(w.meaning) !== pos) return;
         picked.push(w.meaning);
       });
     }
-    addFrom(deck.words);
-    if (picked.length < 3) {
-      VocabApp.decks.list().forEach(function (d) {
-        if (d.id !== deck.id) addFrom(d.words);
-      });
-    }
+    addFrom(deck.words, true);
+    addFrom(otherWords, true);
+    addFrom(deck.words, false);
+    addFrom(otherWords, false);
     return picked;
   }
 
