@@ -5,6 +5,7 @@ VocabApp.use("data/it");
 VocabApp.use("data/mine");
 VocabApp.use("features/add-word");
 VocabApp.use("features/csv-import");
+VocabApp.use("features/dark-mode");
 VocabApp.use("features/decks");
 VocabApp.use("features/flashcards");
 VocabApp.use("features/home");
