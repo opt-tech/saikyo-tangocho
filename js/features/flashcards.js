@@ -54,6 +54,22 @@
       .flash-card.is-flipped {
         border-color: var(--color-primary);
       }
+      /* めくるアニメーション。横に90度回して真横を向いた（見えない）瞬間に表と裏を入れ替え、
+         また正面に戻す。表と裏を重ねて裏返す作り方より、今のカードの作りを変えずに済む */
+      .flash-card.is-flipping {
+        animation: flash-flip 0.4s ease-in-out;
+      }
+      @keyframes flash-flip {
+        0% { transform: perspective(800px) rotateY(0deg); }
+        50% { transform: perspective(800px) rotateY(90deg); }
+        100% { transform: perspective(800px) rotateY(0deg); }
+      }
+      /* 端末の設定で「動きを減らす」にしている人には、酔わないようアニメーションを出さない */
+      @media (prefers-reduced-motion: reduce) {
+        .flash-card.is-flipping {
+          animation: none;
+        }
+      }
       .flash-term {
         display: block;
         font-size: var(--font-size-huge);
@@ -127,16 +143,35 @@
           el("button", { type: "button", class: "btn btn-bad", text: "まだ", onclick: function () { answer(word, false); } }),
           el("button", { type: "button", class: "btn btn-good", text: "覚えた", onclick: function () { answer(word, true); } })
         ]);
+        // アニメーション中にもう一度タップされると表裏がずれるので、終わるまで受け付けない
+        var flipping = false;
         var card = el("button", {
           type: "button",
           class: "flash-card",
           onclick: function () {
-            var flipped = card.classList.toggle("is-flipped");
-            back.hidden = !flipped;
-            hint.hidden = flipped;
-            actions.hidden = false;
+            if (flipping) return;
+            // 動きを減らす設定ならアニメーションなしで、すぐにめくる
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              flip();
+              return;
+            }
+            flipping = true;
+            card.classList.add("is-flipping");
+            // 0.4秒のアニメーションのちょうど半分（真横を向いた瞬間）で中身を入れ替える
+            setTimeout(flip, 200);
+            setTimeout(function () {
+              card.classList.remove("is-flipping");
+              flipping = false;
+            }, 400);
           }
         }, [el("span", { class: "flash-term", lang: "en", text: word.term }), reading(word), hint, back]);
+
+        function flip() {
+          var flipped = card.classList.toggle("is-flipped");
+          back.hidden = !flipped;
+          hint.hidden = flipped;
+          actions.hidden = false;
+        }
 
         view.appendChild(el("p", { class: "flash-progress", text: (index + 1) + " / " + cards.length + " 枚目" }));
         view.appendChild(card);
