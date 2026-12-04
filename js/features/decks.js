@@ -34,6 +34,9 @@
         font-size: var(--font-size-large);
         font-weight: bold;
       }
+      .deck-word-reading {
+        color: var(--color-muted);
+      }
       .deck-word-example {
         margin-top: 6px;
       }
@@ -66,6 +69,8 @@
       container.appendChild(el("ul", { class: "deck-list" }, deck.words.map(function (w) {
         return el("li", { class: "deck-word" }, [
           el("div", { class: "deck-word-term", lang: "en", text: w.term }),
+          // 読み方（カタカナと発音記号）。ない単語（利用者が足した単語など）は出さない
+          (w.kana || w.ipa) ? el("div", { class: "deck-word-reading", text: [w.kana, w.ipa ? "/" + w.ipa + "/" : ""].filter(Boolean).join("　") }) : null,
           el("div", { class: "deck-word-meaning", text: w.meaning }),
           w.example ? el("div", { class: "deck-word-example", lang: "en", text: w.example }) : null,
           w.exampleJa ? el("div", { class: "deck-word-example-ja", text: w.exampleJa }) : null

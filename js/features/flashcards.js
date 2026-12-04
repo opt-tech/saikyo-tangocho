@@ -15,6 +15,16 @@
     return a;
   }
 
+  // 読み方（カタカナと発音記号）。どちらもない単語（利用者が足した単語など）は何も出さない。
+  // 読めないと覚えにくいので、めくる前の表に出す。
+  function reading(word) {
+    var parts = [];
+    if (word.kana) parts.push(word.kana);
+    if (word.ipa) parts.push("/" + word.ipa + "/");
+    if (!parts.length) return null;
+    return el("span", { class: "flash-reading", text: parts.join("　") });
+  }
+
   VocabApp.registerFeature({
     id: "flashcards",
     title: "カード",
@@ -48,6 +58,10 @@
         display: block;
         font-size: var(--font-size-huge);
         font-weight: bold;
+      }
+      .flash-reading {
+        display: block;
+        color: var(--color-muted);
       }
       .flash-hint {
         display: block;
@@ -122,7 +136,7 @@
             hint.hidden = flipped;
             actions.hidden = false;
           }
-        }, [el("span", { class: "flash-term", lang: "en", text: word.term }), hint, back]);
+        }, [el("span", { class: "flash-term", lang: "en", text: word.term }), reading(word), hint, back]);
 
         view.appendChild(el("p", { class: "flash-progress", text: (index + 1) + " / " + cards.length + " 枚目" }));
         view.appendChild(card);
