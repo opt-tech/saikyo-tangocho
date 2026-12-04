@@ -8,3 +8,4 @@ VocabApp.use("features/decks");
 VocabApp.use("features/flashcards");
 VocabApp.use("features/home");
 VocabApp.use("features/quiz");
+VocabApp.use("features/ranking");
