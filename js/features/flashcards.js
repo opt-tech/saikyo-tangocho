@@ -1,5 +1,5 @@
 // カード。表に英単語、タップでめくると意味と例文が出る。
-// めくったあとに「覚えた／まだ」を押すと学習記録に残し、次のカードへ進む。
+// めくったあとに「簡単／難しい／覚えた」を押すと学習記録に残し、次のカードへ進む。
 (function () {
   var el = VocabApp.el;
 
@@ -103,8 +103,8 @@
 
       var cards = shuffle(deck.words);
       var index = 0;
-      var known = 0;
-      var unknown = 0;
+      // 3つのボタンが押された回数。結果画面で見せる
+      var counts = { easy: 0, hard: 0, known: 0 };
       var view = el("div");
       container.appendChild(el("h2", { class: "page-title", text: deck.title }));
       container.appendChild(view);
@@ -124,8 +124,9 @@
         ]);
         // 意味を見る前に「覚えた」を押せないよう、ボタンはめくってから出す
         var actions = el("div", { class: "btn-row", hidden: true }, [
-          el("button", { type: "button", class: "btn btn-bad", text: "まだ", onclick: function () { answer(word, false); } }),
-          el("button", { type: "button", class: "btn btn-good", text: "覚えた", onclick: function () { answer(word, true); } })
+          el("button", { type: "button", class: "btn", text: "簡単", onclick: function () { answer(word, "easy"); } }),
+          el("button", { type: "button", class: "btn btn-bad", text: "難しい", onclick: function () { answer(word, "hard"); } }),
+          el("button", { type: "button", class: "btn btn-good", text: "覚えた", onclick: function () { answer(word, "known"); } })
         ]);
         var card = el("button", {
           type: "button",
@@ -143,16 +144,19 @@
         view.appendChild(actions);
       }
 
-      function answer(word, remembered) {
-        VocabApp.records.add({ wordId: word.id, deckId: deck.id, correct: remembered });
-        if (remembered) known++;
-        else unknown++;
+      // level は "easy"（簡単）/ "hard"（難しい）/ "known"（覚えた）。
+      // ホームの正答率などは今までどおり correct（true/false）を見ているので、
+      // 「難しい」だけを false（前の「まだ」と同じ）、ほかの2つを true として残す。
+      // 3つの区別は新しく足した level に入れる（古い記録には level がないが、それで困る画面はない）。
+      function answer(word, level) {
+        VocabApp.records.add({ wordId: word.id, deckId: deck.id, correct: level !== "hard", level: level });
+        counts[level]++;
         index++;
         showCard();
       }
 
       function showResult() {
-        view.appendChild(el("p", { class: "flash-result", text: "おつかれさま！ 覚えた " + known + " 語・まだ " + unknown + " 語" }));
+        view.appendChild(el("p", { class: "flash-result", text: "おつかれさま！ 簡単 " + counts.easy + " 語・難しい " + counts.hard + " 語・覚えた " + counts.known + " 語" }));
         view.appendChild(el("div", { class: "btn-row" }, [
           el("button", { type: "button", class: "btn btn-primary", text: "もう一度", onclick: function () { VocabApp.navigate("flashcards", { deck: deck.id }); } }),
           el("button", { type: "button", class: "btn", text: "単語帳を選び直す", onclick: function () { VocabApp.navigate("flashcards"); } })
