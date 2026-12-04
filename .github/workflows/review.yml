@@ -1,0 +1,40 @@
+# PR が来るたびに Claude がレビューして、コメントを書く。
+# 人は全部のコードを読まない。その代わり、何を見てほしいかをここに書いておく。
+# 使うには、リポジトリの Settings → Secrets に CLAUDE_CODE_OAUTH_TOKEN を入れておく（手元で `claude setup-token` を実行して作る）。
+name: Claude レビュー
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            この PR をレビューしてください。リポジトリの CLAUDE.md が作り方のルールです。
+            次の4つだけを見て、問題があればその行にコメントしてください。
+
+            1. ルールを守っているか：触ってよいファイルだけを変えているか。index.html・css/base.css・js/core/・.github/ を変えていないか。js/manifest.js は1行足すだけか。
+            2. ほかの機能を壊していないか：既存の行を消したり、並べ替えたり、書き直したりしていないか。保存データの項目名を変えていないか。
+            3. スマホで使えるか：押せるものが小さすぎないか。横にはみ出す作りになっていないか。
+            4. 安全か：利用者が入力した文字を innerHTML に入れていないか。外部のサーバーや API を呼んでいないか。
+
+            細かい書き方の好みは指摘しない。
+            最後に、やさしい日本語で1つだけまとめのコメントを書く。問題がなければ「マージして大丈夫です」と書く。
+            教室のスクリーンに映るので、短く書く。
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

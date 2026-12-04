@@ -1,0 +1,44 @@
+# main に取り込まれるたびに、アプリを GitHub Pages に公開する。
+# 「ブランチから公開」には1時間10回の目安があり、授業中に取り込みを繰り返すと超えることがある。
+# ワークフローで公開する場合はこの目安の対象外になるので、こちらを使う。
+name: Pages に公開
+
+on:
+  push:
+    branches: [main]
+  # Actions タブから手で公開し直せるようにしておく
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 公開は1つずつ順番に。途中の公開は止めずに最後まで終わらせる。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # 公開するファイルをまとめる
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      # ビルドはしない。リポジトリの中身をそのまま公開する（.git と .github は自動で除かれる）
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+  # まとめたファイルを公開する。
+  # アップロード直後に同じジョブで公開すると、まれに「ファイルが見つからない」で失敗するので、ジョブを分けている。
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
