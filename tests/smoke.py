@@ -1,6 +1,6 @@
 """単語帳の基本動作を、スマホ幅とPC幅で確かめる。
 
-PR ごとに GitHub Actions で動く。手元でも `python tests/smoke.py` で動かせる。
+PR ごとに GitHub Actions で動く。手元でも `python3 tests/smoke.py` で動かせる（Playwright が入っている場合）。
 どの機能を足しても、ホーム・カード・クイズ・単語の追加が今までどおり動くことを見る。
 """
 import sys, json, subprocess, time, pathlib
