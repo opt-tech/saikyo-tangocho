@@ -35,7 +35,7 @@ def run(page, label, url, shot):
     for i in range(4):
         page.click(".flash-card")
         if shot and i == 0: page.screenshot(path=str(shots / f"{tag}-{label}-card.png"))
-        page.click("button:has-text('覚えた')" if i < 3 else "button.btn-bad:has-text('まだ')")
+        page.click("button:has-text('覚えた')" if i < 3 else "button.btn-bad:has-text('難しい')")
     recs = page.evaluate("JSON.parse(localStorage.getItem('vocab:records')||'[]').length")
     check(f"{label}: カードで覚えた／まだが記録される", recs == 4, f"{recs}件")
 
